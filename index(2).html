@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="اتصال">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f80ff'/%3E%3Cpath d='M20 14l8 2 2 9-5 3c2 5 6 9 11 11l3-5 9 2 2 8c0 4-3 7-7 7C31 51 13 33 13 21c0-4 3-7 7-7z' fill='white'/%3E%3C/svg%3E">
+<title>اتصال</title>
+<style>
+  :root {
+    --bg:#0b1220; --bg2:#111a2e; --card:#151f35; --card2:#1c2842; --line:rgba(255,255,255,.07);
+    --text:#f4f7fc; --muted:#9fb0cc; --accent:#3b8cff; --accent2:#2563eb;
+    --green:#22c55e; --green2:#16a34a; --red:#ef4444; --red2:#dc2626;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Geeza Pro","SF Arabic","Segoe UI",Tahoma,Arial,sans-serif; font-size:21px; }
+  body { background:radial-gradient(1200px 600px at 50% -10%, #1b2c52 0%, var(--bg) 60%) fixed, var(--bg);
+    padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 28px); }
+  #lobby { max-width:480px; margin:0 auto; padding-top:18px; }
+
+  /* header */
+  .brand { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+  .logo { width:56px; height:56px; border-radius:16px; background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(37,99,235,.45); flex:none; }
+  .logo svg { width:30px; height:30px; fill:#fff; }
+  .brand h1 { margin:0; font-size:30px; font-weight:800; line-height:1.1; }
+  .brand p { margin:4px 0 0; font-size:16px; color:var(--muted); }
+
+  .pill { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line);
+    border-radius:999px; padding:10px 16px; font-size:18px; color:var(--muted); margin-bottom:16px; }
+  .dot { width:12px; height:12px; border-radius:50%; background:#f59e0b; flex:none; }
+  .dot.ok { background:var(--green); box-shadow:0 0 0 4px rgba(34,197,94,.2); }
+  .dot.bad { background:var(--red); }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:18px; margin-bottom:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  h2 { font-size:22px; margin:0 0 12px; font-weight:800; }
+  .muted { color:var(--muted); font-size:17px; line-height:1.6; }
+  .num { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+  .myid { font-size:44px; font-weight:800; letter-spacing:5px; text-align:center; margin:8px 0 4px;
+    background:linear-gradient(90deg,#fff,#a9c8ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  input { width:100%; font-size:22px; padding:15px 16px; border-radius:14px; border:1.5px solid #2a3858;
+    background:#0c1424; color:var(--text); outline:none; margin-bottom:12px; font-family:inherit; }
+  input:focus { border-color:var(--accent); box-shadow:0 0 0 4px rgba(59,140,255,.18); }
+  input::placeholder { color:#5f7090; }
+
+  button { font-family:inherit; font-size:21px; font-weight:800; border:0; border-radius:16px; padding:14px 16px;
+    min-height:62px; background:linear-gradient(180deg,var(--accent),var(--accent2)); color:#fff; width:100%; cursor:pointer;
+    box-shadow:0 6px 16px rgba(37,99,235,.35); transition:transform .08s ease, filter .15s; }
+  button:active { transform:scale(.97); filter:brightness(.92); }
+  button.gray { background:var(--card2); box-shadow:none; border:1px solid var(--line); }
+  button.green { background:linear-gradient(180deg,var(--green),var(--green2)); box-shadow:0 6px 16px rgba(22,163,74,.35); }
+  button.red { background:linear-gradient(180deg,var(--red),var(--red2)); box-shadow:0 6px 16px rgba(220,38,38,.35); }
+  button:disabled { opacity:.45; box-shadow:none; }
+  .row { display:flex; gap:12px; }
+  .row > button { flex:1; }
+
+  /* contacts */
+  .contact { background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:14px; margin-bottom:12px; }
+  .chead { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+  .avatar { width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:800; color:#fff; flex:none; box-shadow:inset 0 0 0 2px rgba(255,255,255,.15); }
+  .cname { font-size:26px; font-weight:800; overflow-wrap:anywhere; flex:1; min-width:0; }
+  .del { background:transparent; color:var(--muted); font-size:16px; min-height:40px; margin-top:6px; padding:6px;
+    font-weight:600; box-shadow:none; border:0; }
+
+  /* banners */
+  #sound { background:linear-gradient(90deg,#fde68a,#fbbf24); color:#1f2937; border-radius:16px; padding:14px 16px;
+    margin-bottom:16px; font-size:19px; font-weight:800; text-align:center; }
+  #msg { position:fixed; top:calc(env(safe-area-inset-top) + 10px); left:12px; right:12px; z-index:40; display:none;
+    background:#fff; color:#0b1220; border-radius:16px; padding:16px; font-size:20px; font-weight:800; text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.5); }
+
+  /* incoming call */
+  #incoming { display:none; position:fixed; inset:0; z-index:30; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:radial-gradient(900px 600px at 50% 30%, #1d3a78 0%, #0a1020 70%); }
+  #incoming .lbl { font-size:22px; color:var(--muted); margin-bottom:26px; letter-spacing:.5px; }
+  .pulse { position:relative; width:150px; height:150px; margin-bottom:26px; }
+  .pulse .avatar { width:150px; height:150px; font-size:70px; position:relative; z-index:2; }
+  .pulse i { position:absolute; inset:0; border-radius:50%; border:3px solid rgba(59,140,255,.7); animation:ring 2s ease-out infinite; }
+  .pulse i:nth-child(2) { animation-delay:.66s; } .pulse i:nth-child(3) { animation-delay:1.33s; }
+  @keyframes ring { from { transform:scale(1); opacity:.9; } to { transform:scale(2.2); opacity:0; } }
+  #incoming .who { font-size:40px; font-weight:800; margin-bottom:8px; overflow-wrap:anywhere; }
+  #incoming .kind { font-size:20px; color:var(--muted); margin-bottom:44px; }
+  #incoming .row { width:100%; max-width:420px; gap:16px; }
+  #incoming button { min-height:84px; font-size:26px; border-radius:22px; }
+
+  /* in call */
+  #call { display:none; position:fixed; inset:0; background:#000; z-index:20; }
+  #call.voicemode { background:radial-gradient(900px 700px at 50% 35%, #1d3a78 0%, #0a1020 75%); }
+  #remote { width:100%; height:100%; object-fit:cover; background:transparent; }
+  #callInfo { position:absolute; left:0; right:0; top:calc(env(safe-area-inset-top) + 14px); text-align:center; z-index:3;
+    text-shadow:0 2px 10px rgba(0,0,0,.7); padding:0 130px; pointer-events:none; }
+  #callName { font-size:28px; font-weight:800; overflow-wrap:anywhere; }
+  #callState { font-size:19px; color:#dbe7ff; margin-top:4px; direction:ltr; unicode-bidi:isolate; }
+  #callAvatar { display:none; margin:0 auto 22px; width:130px; height:130px; font-size:62px; }
+  #callInfo.voice { top:50%; transform:translateY(-62%); padding:0 20px; }
+  #callInfo.voice #callAvatar { display:flex; }
+  #callInfo.voice #callName { font-size:36px; }
+  #local { position:absolute; top:calc(env(safe-area-inset-top) + 12px); right:12px; width:28vw; max-width:120px; z-index:4;
+    aspect-ratio:3/4; object-fit:cover; border-radius:14px; border:2px solid rgba(255,255,255,.45);
+    background:#222; transform:scaleX(-1); box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  #controls { position:absolute; left:0; right:0; bottom:0; z-index:5; display:flex; justify-content:center; gap:12px;
+    padding:36px 8px calc(env(safe-area-inset-bottom) + 20px); background:linear-gradient(0deg,rgba(0,0,0,.65),transparent); }
+  .ctl { display:flex; flex-direction:column; align-items:center; gap:6px; width:82px; text-align:center; }
+  .ctl span { font-size:16px; font-weight:700; text-shadow:0 1px 4px #000; line-height:1.2; }
+  .round { width:70px; height:70px; min-height:0; border-radius:50%; padding:0; font-size:28px;
+    background:rgba(255,255,255,.22); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .round.off { background:#fff; color:#000; }
+  .round.end { background:linear-gradient(180deg,var(--red),var(--red2)); border:0; }
+</style>
+</head>
+<body>
+
+<div id="msg"></div>
+
+<div id="lobby">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 64 64"><path d="M20 14l8 2 2 9-5 3c2 5 6 9 11 11l3-5 9 2 2 8c0 4-3 7-7 7C31 51 13 33 13 21c0-4 3-7 7-7z"/></svg></div>
+    <div><h1>اتصال</h1><p>مكالمات صوت وفيديو مجانية</p></div>
+  </div>
+
+  <div class="pill"><span class="dot" id="dot"></span><span id="status">جارٍ الاتصال…</span></div>
+
+  <div id="sound">🔔 المس الشاشة مرة واحدة لتفعيل صوت الرنين</div>
+
+  <div class="card">
+    <h2>الأشخاص</h2>
+    <div id="contactList"></div>
+  </div>
+
+  <div class="card">
+    <h2>إضافة شخص جديد</h2>
+    <div class="muted" style="margin-bottom:12px">اكتب الاسم ورقم الاتصال الذي أعطاك إياه</div>
+    <input id="cName" autocomplete="off" placeholder="الاسم (مثال: ابني أحمد)">
+    <input id="cId" inputmode="numeric" autocomplete="off" placeholder="رقم الاتصال">
+    <button class="green" id="saveBtn">حفظ</button>
+  </div>
+
+  <div class="card">
+    <h2>رقمك أنت</h2>
+    <div class="muted">أعطِ هذا الرقم لمن تريد أن يتصل بك</div>
+    <div class="myid"><span class="num" id="myId">…</span></div>
+    <button class="gray" id="shareBtn" style="margin-top:10px" disabled>إرسال رقمي</button>
+  </div>
+
+  <div class="muted" style="text-align:center">يجب أن يبقى التطبيق مفتوحاً والشاشة مضاءة على الهاتفين حتى تصل المكالمات.</div>
+</div>
+
+<div id="incoming">
+  <div class="lbl">مكالمة واردة</div>
+  <div class="pulse"><i></i><i></i><i></i><div class="avatar" id="incAvatar"></div></div>
+  <div class="who" id="incomingWho"></div>
+  <div class="kind" id="incomingKind"></div>
+  <div class="row">
+    <button class="red" id="declineBtn">رفض</button>
+    <button class="green" id="acceptBtn">رد</button>
+  </div>
+</div>
+
+<div id="call">
+  <video id="remote" autoplay playsinline></video>
+  <div id="callInfo">
+    <div class="avatar" id="callAvatar"></div>
+    <div id="callName"></div>
+    <div id="callState"></div>
+  </div>
+  <video id="local" autoplay playsinline muted></video>
+  <div id="controls">
+    <div class="ctl"><button class="round" id="muteBtn">🎤</button><span id="muteLbl">كتم الصوت</span></div>
+    <div class="ctl" id="camCtl"><button class="round" id="camBtn">📷</button><span id="camLbl">إيقاف الكاميرا</span></div>
+    <div class="ctl" id="flipCtl"><button class="round" id="flipBtn">🔄</button><span>قلب الكاميرا</span></div>
+    <div class="ctl"><button class="round end" id="endBtn">✕</button><span>إنهاء</span></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // STUN only (free). For strict mobile networks, add a TURN server below.
+  const ICE = { iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    // { urls: "turn:YOUR_TURN_HOST:443", username: "USER", credential: "PASS" },
+  ]};
+
+  const PREFIX = "fc";                        // avoids clashes on the public PeerJS server
+  const randomId = () => String(Math.floor(100000 + Math.random() * 900000));
+  const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  const normId = s => String(s || "").replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d)).replace(/[^0-9]/g, "");
+
+  let peer, myId = "", localStream, currentCall, pendingCall, facing = "user", withVideo = true;
+
+  function setStatus(text, state) {
+    $("status").textContent = text;
+    $("dot").className = "dot" + (state ? " " + state : "");
+  }
+
+  let msgTimer;
+  function notify(text) {
+    const m = $("msg"); m.textContent = text; m.style.display = "block";
+    clearTimeout(msgTimer); msgTimer = setTimeout(() => { m.style.display = "none"; }, 6000);
+  }
+
+  // ---- Avatars ----
+  function paintAvatar(el, name) {
+    const ch = ([...String(name || "?")][0] || "?").toUpperCase();
+    let h = 0; for (const c of String(name)) h = (h * 31 + c.codePointAt(0)) % 360;
+    el.textContent = ch;
+    el.style.background = "linear-gradient(135deg,hsl(" + h + " 65% 52%),hsl(" + ((h + 40) % 360) + " 65% 38%))";
+  }
+
+  // ---- Ringtones: generated WAV files played with <audio> (works even with the silent switch on) ----
+  function makeWav(fn, secs, rate) {
+    rate = rate || 22050;
+    const n = Math.floor(rate * secs), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) {
+      const s = Math.max(-1, Math.min(1, fn(i / rate)));
+      v.setInt16(44 + i * 2, s * 32767 * 0.9, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  const TAU = Math.PI * 2;
+  // Incoming: bright two-note chime, played twice, then a pause (2.8 s loop)
+  const ringUrl = makeWav(t => {
+    let s = 0;
+    [[0, 784], [0.3, 1047], [1.0, 784], [1.3, 1047]].forEach(([st, f]) => {
+      const d = t - st;
+      if (d >= 0 && d < 0.7) {
+        const env = Math.exp(-d * 5) * Math.min(1, d / 0.005);
+        s += env * (Math.sin(TAU * f * d) + 0.35 * Math.sin(TAU * 2 * f * d) + 0.12 * Math.sin(TAU * 3 * f * d));
+      }
+    });
+    return s * 0.45;
+  }, 2.8);
+  // Outgoing: soft ringback tone, 1 s on / 3 s off
+  const backUrl = makeWav(t => {
+    if (t >= 1.0) return 0;
+    const env = Math.min(1, t / 0.03, (1.0 - t) / 0.03);
+    return 0.3 * env * (Math.sin(TAU * 425 * t));
+  }, 4.0);
+
+  const ringEl = new Audio(ringUrl); ringEl.loop = true; ringEl.preload = "auto";
+  const backEl = new Audio(backUrl); backEl.loop = true; backEl.preload = "auto";
+
+  // iOS only lets a page play sound after a tap, so "prime" the audio on the first touch
+  let primed = false;
+  function unlockAudio() {
+    if (primed) return;
+    primed = true;
+    [ringEl, backEl].forEach(a => {
+      a.muted = true;
+      const p = a.play();
+      const done = () => { a.pause(); a.currentTime = 0; a.muted = false; };
+      if (p && p.then) p.then(done).catch(() => { primed = false; a.muted = false; }); else done();
+    });
+    $("sound").style.display = "none";
+    requestWake();
+  }
+  ["touchend", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+
+  function startRing(kind) {
+    stopRing();
+    const el = kind === "in" ? ringEl : backEl;
+    el.currentTime = 0;
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { primed = false; $("sound").style.display = "block"; });
+    if (kind === "in" && navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
+  }
+  function stopRing() {
+    [ringEl, backEl].forEach(a => { try { a.pause(); a.currentTime = 0; } catch (e) {} });
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
+
+  // ---- Keep the screen awake while the app is open (so calls can ring) ----
+  let wake = null;
+  async function requestWake() {
+    try {
+      if ("wakeLock" in navigator && !wake && !document.hidden) {
+        wake = await navigator.wakeLock.request("screen");
+        wake.addEventListener("release", () => { wake = null; });
+      }
+    } catch (e) {}
+  }
+
+  // ---- Contacts (stored on this phone only) ----
+  const loadContacts = () => {
+    try { return JSON.parse(localStorage.getItem("fc_contacts") || "[]"); } catch (e) { return []; }
+  };
+  const saveContacts = list => {
+    try { localStorage.setItem("fc_contacts", JSON.stringify(list)); } catch (e) {}
+  };
+  const nameFor = id => { const c = loadContacts().find(x => x.id === id); return c ? c.name : id; };
+
+  function renderContacts() {
+    const box = $("contactList"), list = loadContacts();
+    box.textContent = "";
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = "لا يوجد أحد بعد. أضف شخصاً من الأسفل.";
+      box.appendChild(empty); return;
+    }
+    list.forEach(c => {
+      const card = document.createElement("div"); card.className = "contact";
+      const head = document.createElement("div"); head.className = "chead";
+      const av = document.createElement("div"); av.className = "avatar"; paintAvatar(av, c.name);
+      const n = document.createElement("div"); n.className = "cname"; n.textContent = c.name;
+      head.append(av, n);
+      const row = document.createElement("div"); row.className = "row";
+      const vid = document.createElement("button"); vid.className = "green"; vid.textContent = "📹 فيديو";
+      vid.onclick = () => dial(c.id, true);
+      const voc = document.createElement("button"); voc.textContent = "🎤 صوت";
+      voc.onclick = () => dial(c.id, false);
+      row.append(vid, voc);
+      const del = document.createElement("button"); del.className = "del"; del.textContent = "حذف";
+      del.onclick = () => {
+        if (confirm("هل تريد حذف " + c.name + "؟")) {
+          saveContacts(loadContacts().filter(x => x.id !== c.id)); renderContacts();
+        }
+      };
+      card.append(head, row, del);
+      box.appendChild(card);
+    });
+  }
+
+  $("saveBtn").onclick = () => {
+    const name = $("cName").value.trim();
+    const id = normId($("cId").value);
+    if (!name) { notify("اكتب الاسم أولاً"); return; }
+    if (!id) { notify("اكتب رقم الاتصال"); return; }
+    if (id === myId) { notify("هذا رقمك أنت. اكتب رقم الشخص الآخر"); return; }
+    const list = loadContacts().filter(x => x.id !== id);   // same number → update the name
+    list.push({ name, id });
+    list.sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    saveContacts(list);
+    $("cName").value = ""; $("cId").value = "";
+    renderContacts();
+    notify("تم حفظ " + name);
+  };
+  renderContacts();
+
+  // ---- Peer / calls ----
+  function startPeer(id) {
+    peer = new Peer(PREFIX + id, { config: ICE, debug: 1 });
+    peer.on("open", () => {
+      myId = id;
+      try { localStorage.setItem("fc_id", id); } catch (e) {}
+      $("myId").textContent = id;
+      setStatus("جاهز لاستقبال المكالمات", "ok");
+      $("shareBtn").disabled = false;
+    });
+    peer.on("error", err => {
+      if (err.type === "unavailable-id") { startPeer(randomId()); return; }   // ID taken → new one
+      if (err.type === "peer-unavailable") {
+        endCall();
+        notify("هذا الشخص غير متصل الآن. تأكد أنه فتح التطبيق ثم حاول مرة أخرى");
+        return;
+      }
+      if (err.type === "network" || err.type === "server-error" || err.type === "socket-error") {
+        setStatus("لا يوجد اتصال بالإنترنت", "bad"); return;
+      }
+      setStatus("حدثت مشكلة: " + err.type, "bad");
+    });
+    peer.on("disconnected", () => { setStatus("جارٍ إعادة الاتصال…"); try { peer.reconnect(); } catch (e) {} });
+    peer.on("close", () => { setStatus("جارٍ إعادة التشغيل…"); setTimeout(() => startPeer(myId || id), 1500); });
+    peer.on("call", call => {
+      if (currentCall || pendingCall) { call.close(); return; }
+      pendingCall = call;
+      const name = nameFor(normId(call.peer.replace(PREFIX, "")));
+      $("incomingWho").textContent = name;
+      paintAvatar($("incAvatar"), name);
+      $("incomingKind").textContent = (call.metadata && call.metadata.video === false) ? "مكالمة صوتية" : "مكالمة فيديو";
+      $("incoming").style.display = "flex";
+      startRing("in");
+      call.on("close", () => {
+        if (pendingCall === call) { pendingCall = null; stopRing(); $("incoming").style.display = "none"; }
+      });
+    });
+  }
+
+  async function getMedia(video) {
+    if (localStream) localStream.getTracks().forEach(t => t.stop());
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+      video: video ? { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } : false
+    });
+    $("local").srcObject = localStream;
+    $("local").style.display = video ? "block" : "none";
+    return localStream;
+  }
+
+  // call timer
+  let tInt = null, tStart = 0;
+  const pad = n => String(n).padStart(2, "0");
+  function startTimer() {
+    if (tInt) return;
+    tStart = Date.now(); $("callState").textContent = "00:00";
+    tInt = setInterval(() => {
+      const s = Math.floor((Date.now() - tStart) / 1000);
+      $("callState").textContent = pad(Math.floor(s / 60)) + ":" + pad(s % 60);
+    }, 1000);
+  }
+  function stopTimer() { clearInterval(tInt); tInt = null; }
+
+  function showCall(call, name, state) {
+    currentCall = call;
+    $("lobby").style.display = "none";
+    $("call").style.display = "block";
+    $("call").classList.toggle("voicemode", !withVideo);
+    $("callInfo").classList.toggle("voice", !withVideo);
+    $("camCtl").style.display = $("flipCtl").style.display = withVideo ? "" : "none";
+    $("callName").textContent = name || "";
+    paintAvatar($("callAvatar"), name || "?");
+    $("callState").textContent = state;
+    call.on("stream", s => {
+      stopRing(); startTimer();
+      $("remote").srcObject = s; $("remote").play().catch(() => {});
+    });
+    call.on("close", endCall);
+    call.on("error", endCall);
+  }
+
+  async function dial(rawId, video) {
+    unlockAudio();
+    const id = normId(rawId);
+    if (!id) return;
+    if (!peer || !peer.open) { notify("انتظر قليلاً حتى يصبح التطبيق جاهزاً ثم حاول مرة أخرى"); return; }
+    if (id === myId) { notify("هذا رقمك أنت"); return; }
+    withVideo = video;
+    try {
+      const stream = await getMedia(video);
+      startRing("out");
+      showCall(peer.call(PREFIX + id, stream, { metadata: { video } }), nameFor(id), "جارٍ الرنين…");
+    } catch (e) {
+      notify("لم يُسمح بالكاميرا أو الميكروفون. اسمح بهما من إعدادات Safari ثم حاول مرة أخرى");
+    }
+  }
+
+  async function accept() {
+    const call = pendingCall; pendingCall = null;
+    stopRing();
+    $("incoming").style.display = "none";
+    withVideo = !(call.metadata && call.metadata.video === false);
+    try {
+      const stream = await getMedia(withVideo);
+      call.answer(stream);
+      showCall(call, nameFor(normId(call.peer.replace(PREFIX, ""))), "جارٍ الاتصال…");
+    } catch (e) {
+      call.close();
+      notify("لم يُسمح بالكاميرا أو الميكروفون. اسمح بهما من إعدادات Safari ثم حاول مرة أخرى");
+    }
+  }
+
+  function decline() {
+    stopRing();
+    if (pendingCall) pendingCall.close();
+    pendingCall = null;
+    $("incoming").style.display = "none";
+  }
+
+  function endCall() {
+    stopRing(); stopTimer();
+    if (currentCall) { const c = currentCall; currentCall = null; try { c.close(); } catch (e) {} }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    $("remote").srcObject = null; $("local").srcObject = null;
+    $("call").style.display = "none";
+    $("lobby").style.display = "block";
+    $("muteBtn").classList.remove("off"); $("camBtn").classList.remove("off");
+    $("muteLbl").textContent = "كتم الصوت"; $("camLbl").textContent = "إيقاف الكاميرا";
+  }
+
+  $("acceptBtn").onclick = accept;
+  $("declineBtn").onclick = decline;
+  $("endBtn").onclick = endCall;
+
+  $("shareBtn").onclick = async () => {
+    const text = "رقمي للاتصال: " + myId + "\n" + location.href;
+    if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(text); notify("تم نسخ رقمك"); } catch (e) { notify("رقمك: " + myId); }
+  };
+
+  $("muteBtn").onclick = () => {
+    const t = localStream && localStream.getAudioTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled;
+    $("muteBtn").classList.toggle("off", !t.enabled);
+    $("muteLbl").textContent = t.enabled ? "كتم الصوت" : "تشغيل الصوت";
+  };
+  $("camBtn").onclick = () => {
+    const t = localStream && localStream.getVideoTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled;
+    $("camBtn").classList.toggle("off", !t.enabled);
+    $("camLbl").textContent = t.enabled ? "إيقاف الكاميرا" : "تشغيل الكاميرا";
+  };
+  $("flipBtn").onclick = async () => {
+    if (!currentCall) return;
+    facing = facing === "user" ? "environment" : "user";
+    try {
+      const old = localStream.getAudioTracks()[0];
+      const vs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+      const newTrack = vs.getVideoTracks()[0];
+      const sender = currentCall.peerConnection.getSenders().find(s => s.track && s.track.kind === "video");
+      if (sender) await sender.replaceTrack(newTrack);
+      localStream.getVideoTracks().forEach(t => t.stop());
+      localStream = new MediaStream([old, newTrack]);
+      $("local").srcObject = localStream;
+      $("local").style.transform = facing === "user" ? "scaleX(-1)" : "none";
+    } catch (e) { facing = facing === "user" ? "environment" : "user"; }
+  };
+
+  // Reconnect and re-acquire the screen lock when returning to the page (iOS suspends background pages)
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      requestWake();
+      if (peer && peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+    }
+  });
+  window.addEventListener("online", () => { if (peer && peer.disconnected) { try { peer.reconnect(); } catch (e) {} } });
+
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) {
+    setStatus("هذا المتصفح لا يدعم الاتصال. استخدم Safari على iPhone", "bad");
+  } else {
+    let saved = ""; try { saved = localStorage.getItem("fc_id") || ""; } catch (e) {}
+    startPeer(saved || randomId());
+  }
+})();
+</script>
+</body>
+</html>
