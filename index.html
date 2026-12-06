@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Call">
+<title>Free Call</title>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --text:#f2f4f8; --muted:#8b93a3; --accent:#2f80ff; --red:#ff453a; --green:#30d158; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif; }
+  body { padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  #lobby { max-width:420px; margin:0 auto; padding-top:32px; }
+  h1 { font-size:26px; margin:0 0 20px; }
+  .card { background:var(--card); border-radius:16px; padding:18px; margin-bottom:16px; }
+  .label { color:var(--muted); font-size:13px; margin-bottom:8px; }
+  .id { font-size:32px; font-weight:700; letter-spacing:2px; word-break:break-all; }
+  .status { font-size:13px; color:var(--muted); margin-top:8px; }
+  input { width:100%; font-size:20px; padding:14px; border-radius:12px; border:1px solid #2a2f3a;
+    background:#0f1115; color:var(--text); outline:none; }
+  button { font-size:17px; font-weight:600; border:0; border-radius:12px; padding:14px 18px;
+    background:var(--accent); color:#fff; width:100%; margin-top:12px; }
+  button.secondary { background:#2a2f3a; }
+  button:disabled { opacity:.5; }
+  #call { display:none; position:fixed; inset:0; background:#000; }
+  #remote { width:100%; height:100%; object-fit:cover; background:#000; }
+  #local { position:absolute; top:calc(env(safe-area-inset-top) + 12px); right:12px; width:28vw; max-width:130px;
+    aspect-ratio:3/4; object-fit:cover; border-radius:12px; border:2px solid rgba(255,255,255,.3);
+    background:#222; transform:scaleX(-1); }
+  #controls { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 24px);
+    display:flex; justify-content:center; gap:18px; }
+  .round { width:62px; height:62px; border-radius:50%; padding:0; margin:0; font-size:22px;
+    background:rgba(255,255,255,.2); backdrop-filter:blur(10px); }
+  .round.off { background:#fff; color:#000; }
+  .round.end { background:var(--red); }
+  #incoming { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:10;
+    align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:24px; }
+  #incoming h2 { font-size:28px; margin:0 0 6px; }
+  #incoming .row { display:flex; gap:14px; width:100%; max-width:360px; margin-top:20px; }
+  #incoming button { margin:0; }
+  .accept { background:var(--green); } .decline { background:var(--red); }
+</style>
+</head>
+<body>
+
+<div id="lobby">
+  <h1>Free Call</h1>
+  <div class="card">
+    <div class="label">Your call ID (tell it to your friend)</div>
+    <div class="id" id="myId">…</div>
+    <div class="status" id="status">Connecting…</div>
+    <button class="secondary" id="copyBtn" disabled>Copy my ID</button>
+  </div>
+  <div class="card">
+    <div class="label">Friend's call ID</div>
+    <input id="friendId" inputmode="numeric" autocomplete="off" autocapitalize="off" placeholder="e.g. 482915">
+    <button id="callBtn" disabled>Video call</button>
+    <button class="secondary" id="voiceBtn" disabled>Voice only</button>
+  </div>
+  <div class="status">Both phones need this page open to receive calls.</div>
+</div>
+
+<div id="incoming">
+  <h2 id="incomingTitle">Incoming call</h2>
+  <div class="status" id="incomingSub"></div>
+  <div class="row">
+    <button class="decline" id="declineBtn">Decline</button>
+    <button class="accept" id="acceptBtn">Accept</button>
+  </div>
+</div>
+
+<div id="call">
+  <video id="remote" autoplay playsinline></video>
+  <video id="local" autoplay playsinline muted></video>
+  <div id="controls">
+    <button class="round" id="muteBtn" title="Mute">🎤</button>
+    <button class="round" id="camBtn" title="Camera">📷</button>
+    <button class="round" id="flipBtn" title="Flip camera">🔄</button>
+    <button class="round end" id="endBtn" title="End">✕</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // STUN only (free). For strict mobile networks, add a TURN server below.
+  const ICE = { iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    // { urls: "turn:YOUR_TURN_HOST:443", username: "USER", credential: "PASS" },
+  ]};
+
+  const PREFIX = "fc";                       // avoids clashes on the public PeerJS server
+  const randomId = () => String(Math.floor(100000 + Math.random() * 900000));
+
+  let peer, localStream, currentCall, pendingCall, facing = "user", withVideo = true;
+
+  function setStatus(t) { $("status").textContent = t; }
+
+  function startPeer(id) {
+    peer = new Peer(PREFIX + id, { config: ICE, debug: 1 });
+    peer.on("open", () => {
+      localStorage.setItem("fc_id", id);
+      $("myId").textContent = id;
+      setStatus("Ready — waiting for calls");
+      ["callBtn", "voiceBtn", "copyBtn"].forEach(b => $(b).disabled = false);
+    });
+    peer.on("error", err => {
+      if (err.type === "unavailable-id") { startPeer(randomId()); return; }   // ID taken → new one
+      if (err.type === "peer-unavailable") { setStatus("That ID isn't online."); endCall(); return; }
+      setStatus("Error: " + err.type);
+    });
+    peer.on("disconnected", () => { setStatus("Reconnecting…"); try { peer.reconnect(); } catch (e) {} });
+    peer.on("call", call => {
+      if (currentCall || pendingCall) { call.close(); return; }
+      pendingCall = call;
+      $("incomingSub").textContent = "From " + call.peer.replace(PREFIX, "");
+      $("incoming").style.display = "flex";
+      call.on("close", () => { if (pendingCall === call) { pendingCall = null; $("incoming").style.display = "none"; } });
+    });
+  }
+
+  async function getMedia(video) {
+    if (localStream) localStream.getTracks().forEach(t => t.stop());
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+      video: video ? { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } : false
+    });
+    $("local").srcObject = localStream;
+    $("local").style.display = video ? "block" : "none";
+    return localStream;
+  }
+
+  function showCall(call) {
+    currentCall = call;
+    $("lobby").style.display = "none";
+    $("call").style.display = "block";
+    $("camBtn").style.display = $("flipBtn").style.display = withVideo ? "" : "none";
+    call.on("stream", s => { $("remote").srcObject = s; $("remote").play().catch(() => {}); });
+    call.on("close", endCall);
+    call.on("error", endCall);
+  }
+
+  async function dial(video) {
+    const id = $("friendId").value.trim();
+    if (!id) { setStatus("Enter your friend's ID first."); return; }
+    withVideo = video;
+    try {
+      const stream = await getMedia(video);
+      showCall(peer.call(PREFIX + id, stream, { metadata: { video } }));
+    } catch (e) {
+      setStatus("Camera/mic blocked. Allow access in Safari settings.");
+    }
+  }
+
+  async function accept() {
+    const call = pendingCall; pendingCall = null;
+    $("incoming").style.display = "none";
+    withVideo = !(call.metadata && call.metadata.video === false);
+    try {
+      const stream = await getMedia(withVideo);
+      call.answer(stream);
+      showCall(call);
+    } catch (e) {
+      call.close();
+      setStatus("Camera/mic blocked. Allow access in Safari settings.");
+    }
+  }
+
+  function decline() {
+    if (pendingCall) pendingCall.close();
+    pendingCall = null;
+    $("incoming").style.display = "none";
+  }
+
+  function endCall() {
+    if (currentCall) { const c = currentCall; currentCall = null; try { c.close(); } catch (e) {} }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    $("remote").srcObject = null; $("local").srcObject = null;
+    $("call").style.display = "none";
+    $("lobby").style.display = "block";
+    $("muteBtn").classList.remove("off"); $("camBtn").classList.remove("off");
+  }
+
+  $("callBtn").onclick = () => dial(true);
+  $("voiceBtn").onclick = () => dial(false);
+  $("acceptBtn").onclick = accept;
+  $("declineBtn").onclick = decline;
+  $("endBtn").onclick = endCall;
+  $("copyBtn").onclick = async () => {
+    try { await navigator.clipboard.writeText($("myId").textContent); setStatus("ID copied"); } catch (e) {}
+  };
+
+  $("muteBtn").onclick = () => {
+    const t = localStream && localStream.getAudioTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled; $("muteBtn").classList.toggle("off", !t.enabled);
+  };
+  $("camBtn").onclick = () => {
+    const t = localStream && localStream.getVideoTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled; $("camBtn").classList.toggle("off", !t.enabled);
+  };
+  $("flipBtn").onclick = async () => {
+    if (!currentCall) return;
+    facing = facing === "user" ? "environment" : "user";
+    try {
+      const old = localStream.getAudioTracks()[0];
+      const vs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+      const newTrack = vs.getVideoTracks()[0];
+      const sender = currentCall.peerConnection.getSenders().find(s => s.track && s.track.kind === "video");
+      if (sender) await sender.replaceTrack(newTrack);
+      localStream.getVideoTracks().forEach(t => t.stop());
+      localStream = new MediaStream([old, newTrack]);
+      $("local").srcObject = localStream;
+      $("local").style.transform = facing === "user" ? "scaleX(-1)" : "none";
+    } catch (e) { facing = facing === "user" ? "environment" : "user"; }
+  };
+
+  // Reconnect when returning to the page (iOS suspends background tabs)
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && peer && peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+  });
+
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) {
+    setStatus("This browser doesn't support calling. Use Safari on iOS 14.3+ over HTTPS.");
+  } else {
+    startPeer(localStorage.getItem("fc_id") || randomId());
+  }
+})();
+</script>
+</body>
+</html>
